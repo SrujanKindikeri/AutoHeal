@@ -1,0 +1,25 @@
+============================================================
+MOVIEFLOW — WATCH TOGETHER. LISTEN TOGETHER.
+============================================================
+
+
+Hello Srujan Kindikeri,
+
+Thank you for registering on MovieFlow. Please confirm your email address to activate your account and access all Watch Together and Listen Together features.
+
+Your Permanent MovieFlow ID: MF-778899
+This verification link will expire in 24 hours.
+
+
+
+>>> Verify Email Address:
+http://localhost:6060/verify-email?token=sec_verify_token_123
+
+
+
+
+============================================================
+MovieFlow Social Entertainment
+Settings: http://localhost:6060/settings/account
+Notification Preferences: http://localhost:6060/settings/notifications
+© 2026 MovieFlow Inc. All rights reserved.

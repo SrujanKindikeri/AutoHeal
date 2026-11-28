@@ -1,0 +1,29 @@
+============================================================
+MOVIEFLOW — WATCH TOGETHER. LISTEN TOGETHER.
+============================================================
+
+
+Hello Srujan Kindikeri,
+
+Reminder: Your MovieFlow session is starting in 15 minutes!
+
+Room: Weekend Premier Party
+Host: Alex Rivera
+Scheduled Time: November 28, 2026 at 08:00 PM UTC
+Featured: Interstellar
+
+Click below to enter the room:
+
+
+
+>>> Enter Room:
+http://localhost:6060/rooms/room_uuid_303
+
+
+
+
+============================================================
+MovieFlow Social Entertainment
+Settings: http://localhost:6060/settings/account
+Notification Preferences: http://localhost:6060/settings/notifications
+© 2026 MovieFlow Inc. All rights reserved.

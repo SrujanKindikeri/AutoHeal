@@ -1,0 +1,16 @@
+{% extends "emails/base_email.txt" %}
+
+{% block content %}
+Hello {{ recipient_name|default:'there' }},
+
+{{ inviter_name }} invited you to join a Watch Together room on MovieFlow!
+
+Room: {{ room_name }}
+Host: {{ inviter_name }}
+{% if content_title %}Featured Video: {{ content_title }}{% endif %}
+{% if scheduled_start_time %}Scheduled For: {{ scheduled_start_time }}{% endif %}
+
+Watch videos together in real-time sync with host playback controls, in-room chat, and shared reactions.
+
+Invitation Link (expires {{ expires_at|default:'in 48 hours' }}):
+{% endblock %}

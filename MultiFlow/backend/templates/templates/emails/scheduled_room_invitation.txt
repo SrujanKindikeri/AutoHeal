@@ -1,0 +1,14 @@
+{% extends "emails/base_email.txt" %}
+
+{% block content %}
+Hello {{ recipient_name|default:'there' }},
+
+{{ inviter_name }} has scheduled a {{ room_type_display|default:'session' }} on MovieFlow and invited you!
+
+Room: {{ room_name }}
+Host: {{ inviter_name }}
+Scheduled Date & Time: {{ scheduled_start_time }}
+{% if content_title %}Featured Media: {{ content_title }}{% endif %}
+
+Save the link below to enter when the room goes live:
+{% endblock %}

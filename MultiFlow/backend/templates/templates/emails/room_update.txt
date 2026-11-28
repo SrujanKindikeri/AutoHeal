@@ -1,0 +1,11 @@
+{% extends "emails/base_email.txt" %}
+
+{% block content %}
+Hello {{ user_name }},
+
+Host {{ host_name }} posted an update for your room {{ room_name }}:
+
+"{{ update_message }}"
+
+Click below to visit the room:
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "emails/base_email.html" %}
+
+{% block title %}Security Notice — MovieFlow{% endblock %}
+{% block preheader %}Important security notice regarding your MovieFlow account.{% endblock %}
+
+{% block badge %}
+<table border="0" cellpadding="0" cellspacing="0" style="margin-bottom: 16px;" role="presentation">
+  <tr>
+    <td style="background-color: #FEECEB; border: 1px solid #FCD4D1; border-radius: 9999px; padding: 4px 12px; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #D70015;">
+      Security Notice
+    </td>
+  </tr>
+</table>
+{% endblock %}
+
+{% block heading %}{{ notice_title|default:'Account Security Notice' }}{% endblock %}
+
+{% block content %}
+<p style="margin: 0 0 16px 0;">
+  Hello <strong>{{ user_name }}</strong>,
+</p>
+<p style="margin: 0 0 16px 0;">
+  We detected important security activity on your MovieFlow account:
+</p>
+{% endblock %}
+
+{% block details_card %}
+<table border="0" cellpadding="0" cellspacing="0" width="100%" role="presentation" style="background-color: #FBFBFD; border: 1px solid #E5E5EA; border-radius: 14px; margin: 16px 0 24px 0;">
+  <tr>
+    <td style="padding: 22px 24px;">
+      <table border="0" cellpadding="0" cellspacing="0" width="100%" role="presentation">
+        <tr>
+          <td style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif; font-size: 13px; font-weight: 600; color: #1D1D1F; padding-bottom: 12px;">
+            {{ notice_details }}
+          </td>
+        </tr>
+        <tr>
+          <td style="border-top: 1px solid #E5E5EA; padding-top: 12px;">
+            <table border="0" cellpadding="0" cellspacing="0" width="100%" role="presentation">
+              <tr>
+                <td style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif; font-size: 12px; color: #6E6E73;">
+                  Timestamp
+                </td>
+                <td align="right" style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif; font-size: 13px; font-weight: 600; color: #1D1D1F;">
+                  {{ action_time|default:'Recent activity' }}
+                </td>
+              </tr>
+              {% if ip_address %}
+              <tr>
+                <td style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif; font-size: 12px; color: #6E6E73; padding-top: 6px;">
+                  IP Address
+                </td>
+                <td align="right" style="font-family: -apple-system, BlinkMacSystemFont, 'SF Mono', monospace; font-size: 12px; color: #6E6E73; padding-top: 6px;">
+                  {{ ip_address }}
+                </td>
+              </tr>
+              {% endif %}
+              {% if location_display %}
+              <tr>
+                <td style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif; font-size: 12px; color: #6E6E73; padding-top: 6px;">
+                  Approximate Location
+                </td>
+                <td align="right" style="font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif; font-size: 13px; font-weight: 600; color: #1D1D1F; padding-top: 6px;">
+                  {{ location_display }}
+                </td>
+              </tr>
+              {% endif %}
+            </table>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+{% endblock %}
+
+{% block security_note %}
+If this was you, you can disregard this message. If you do not recognize this activity, please review your active sessions and reset your password immediately at {{ settings_url|default:'http://localhost:6060/settings/security' }}.
+{% endblock %}

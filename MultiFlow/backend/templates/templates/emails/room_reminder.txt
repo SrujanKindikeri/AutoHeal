@@ -1,0 +1,14 @@
+{% extends "emails/base_email.txt" %}
+
+{% block content %}
+Hello {{ user_name }},
+
+Reminder: Your MovieFlow session is starting {{ time_remaining_display|default:'shortly' }}!
+
+Room: {{ room_name }}
+Host: {{ host_name }}
+Scheduled Time: {{ scheduled_start_time }}
+{% if content_title %}Featured: {{ content_title }}{% endif %}
+
+Click below to enter the room:
+{% endblock %}

@@ -1,0 +1,10 @@
+{
+  "name": "movieflow-application",
+  "version": "1.0.0",
+  "description": "MovieFlow All-In-One Application",
+  "scripts": {
+    "dev": "python run.py",
+    "start": "python run.py",
+    "run": "python run.py"
+  }
+}

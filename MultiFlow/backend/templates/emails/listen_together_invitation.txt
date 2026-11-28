@@ -1,0 +1,15 @@
+{% extends "emails/base_email.txt" %}
+
+{% block content %}
+Hello {{ recipient_name|default:'there' }},
+
+{{ inviter_name }} invited you to join a Listen Together music room on MovieFlow!
+
+Room: {{ room_name }}
+Host: {{ inviter_name }}
+{% if content_title %}Current Track: {{ content_title }}{% endif %}
+
+Enjoy synchronized shared audio streaming, continuous song queues, and real-time chat with friends.
+
+Invitation Link (expires {{ expires_at|default:'in 48 hours' }}):
+{% endblock %}

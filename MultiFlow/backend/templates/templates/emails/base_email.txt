@@ -1,0 +1,24 @@
+============================================================
+MOVIEFLOW — WATCH TOGETHER. LISTEN TOGETHER.
+============================================================
+
+{% block content %}
+{% endblock %}
+
+{% if action_url %}
+>>> {{ action_label|default:'Open in MovieFlow' }}:
+{{ action_url }}
+{% endif %}
+
+{% if security_note %}
+------------------------------------------------------------
+Security Notice:
+{{ security_note }}
+------------------------------------------------------------
+{% endif %}
+
+============================================================
+MovieFlow Social Entertainment
+Settings: {{ frontend_url }}/settings/account
+Notification Preferences: {{ frontend_url }}/settings/notifications
+© {% now "Y" %} MovieFlow Inc. All rights reserved.

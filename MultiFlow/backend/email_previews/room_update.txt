@@ -1,0 +1,26 @@
+============================================================
+MOVIEFLOW — WATCH TOGETHER. LISTEN TOGETHER.
+============================================================
+
+
+Hello Srujan Kindikeri,
+
+Host Alex Rivera posted an update for your room Friday Sci-Fi Night:
+
+"We are moving the start time back 30 minutes to wait for everyone!"
+
+Click below to visit the room:
+
+
+
+>>> View Room:
+http://localhost:6060/rooms/room_uuid_303
+
+
+
+
+============================================================
+MovieFlow Social Entertainment
+Settings: http://localhost:6060/settings/account
+Notification Preferences: http://localhost:6060/settings/notifications
+© 2026 MovieFlow Inc. All rights reserved.

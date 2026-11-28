@@ -1,0 +1,20 @@
+{
+  "/infrastructure/page": "app/infrastructure/page.js",
+  "/api/prometheus/status/route": "app/api/prometheus/status/route.js",
+  "/page": "app/page.js",
+  "/applications/page": "app/applications/page.js",
+  "/monitoring/page": "app/monitoring/page.js",
+  "/api/prometheus/rules/route": "app/api/prometheus/rules/route.js",
+  "/api/prometheus/alerts/route": "app/api/prometheus/alerts/route.js",
+  "/alerts/page": "app/alerts/page.js",
+  "/api/alertmanager/alerts/route": "app/api/alertmanager/alerts/route.js",
+  "/autoheal/page": "app/autoheal/page.js",
+  "/api/autoheal/recovery/history/route": "app/api/autoheal/recovery/history/route.js",
+  "/api/autoheal/recovery/status/route": "app/api/autoheal/recovery/status/route.js",
+  "/api/autoheal/status/route": "app/api/autoheal/status/route.js",
+  "/recovery/page": "app/recovery/page.js",
+  "/analytics/page": "app/analytics/page.js",
+  "/incidents/page": "app/incidents/page.js",
+  "/api/autoheal/incidents/route": "app/api/autoheal/incidents/route.js",
+  "/api/prometheus/query_range/route": "app/api/prometheus/query_range/route.js"
+}

@@ -1,0 +1,29 @@
+============================================================
+MOVIEFLOW — WATCH TOGETHER. LISTEN TOGETHER.
+============================================================
+
+
+Hello Srujan Kindikeri,
+
+Security Notice for your MovieFlow account:
+A new login was recorded from an unrecognized device.
+
+Time: November 24, 2026 at 06:15 PM UTC
+IP Address: 198.51.100.42
+Location: San Francisco, CA, US
+
+If this was you, no action is needed. If you do not recognize this activity, please secure your account immediately:
+
+
+
+>>> Review Security Settings:
+http://localhost:6060/settings/security
+
+
+
+
+============================================================
+MovieFlow Social Entertainment
+Settings: http://localhost:6060/settings/account
+Notification Preferences: http://localhost:6060/settings/notifications
+© 2026 MovieFlow Inc. All rights reserved.

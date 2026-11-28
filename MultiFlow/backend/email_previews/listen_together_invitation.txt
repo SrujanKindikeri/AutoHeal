@@ -1,0 +1,30 @@
+============================================================
+MOVIEFLOW — WATCH TOGETHER. LISTEN TOGETHER.
+============================================================
+
+
+Hello Srujan Kindikeri,
+
+Alex Rivera invited you to join a Listen Together music room on MovieFlow!
+
+Room: Midnight Chill Lounge
+Host: Alex Rivera
+Current Track: Daft Punk - Random Access Memories
+
+Enjoy synchronized shared audio streaming, continuous song queues, and real-time chat with friends.
+
+Invitation Link (expires November 26, 2026 at 11:59 PM UTC):
+
+
+
+>>> Join Listen Together:
+http://localhost:6060/invitations/tok_listen_101
+
+
+
+
+============================================================
+MovieFlow Social Entertainment
+Settings: http://localhost:6060/settings/account
+Notification Preferences: http://localhost:6060/settings/notifications
+© 2026 MovieFlow Inc. All rights reserved.

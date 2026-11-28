@@ -1,0 +1,33 @@
+============================================================
+MOVIEFLOW — WATCH TOGETHER. LISTEN TOGETHER.
+============================================================
+
+
+Hello Srujan Kindikeri,
+
+Welcome to MovieFlow! You are now part of a social entertainment platform where you can discover movies, listen to music, and experience entertainment together in real-time with your friends.
+
+Your Permanent MovieFlow ID:
+MF-778899
+
+What you can do on MovieFlow:
+• Watch Together: Create synchronized movie rooms with host playback control.
+• Listen Together: Shared music queues with continuous playback.
+• In-Room Chat: YouTube link preview cards, real-time messaging, and camera/mic interaction.
+• Connect: Add friends using their MovieFlow ID and invite them to sessions.
+
+Get started by exploring what is trending now:
+
+
+
+>>> Explore MovieFlow:
+http://localhost:6060/together
+
+
+
+
+============================================================
+MovieFlow Social Entertainment
+Settings: http://localhost:6060/settings/account
+Notification Preferences: http://localhost:6060/settings/notifications
+© 2026 MovieFlow Inc. All rights reserved.

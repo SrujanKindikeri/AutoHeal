@@ -1,0 +1,31 @@
+============================================================
+MOVIEFLOW — WATCH TOGETHER. LISTEN TOGETHER.
+============================================================
+
+
+Hello Srujan Kindikeri,
+
+Alex Rivera invited you to join a Watch Together room on MovieFlow!
+
+Room: Friday Sci-Fi Night
+Host: Alex Rivera
+Featured Video: Inception (2010)
+
+
+Watch videos together in real-time sync with host playback controls, in-room chat, and shared reactions.
+
+Invitation Link (expires November 26, 2026 at 11:59 PM UTC):
+
+
+
+>>> Join Watch Together:
+http://localhost:6060/invitations/tok_watch_789
+
+
+
+
+============================================================
+MovieFlow Social Entertainment
+Settings: http://localhost:6060/settings/account
+Notification Preferences: http://localhost:6060/settings/notifications
+© 2026 MovieFlow Inc. All rights reserved.

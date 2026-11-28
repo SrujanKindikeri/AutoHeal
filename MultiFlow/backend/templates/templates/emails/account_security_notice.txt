@@ -1,0 +1,14 @@
+{% extends "emails/base_email.txt" %}
+
+{% block content %}
+Hello {{ user_name }},
+
+Security Notice for your MovieFlow account:
+{{ notice_details }}
+
+Time: {{ action_time|default:'Recent activity' }}
+{% if ip_address %}IP Address: {{ ip_address }}{% endif %}
+{% if location_display %}Location: {{ location_display }}{% endif %}
+
+If this was you, no action is needed. If you do not recognize this activity, please secure your account immediately:
+{% endblock %}
