@@ -2,7 +2,7 @@
 """
 MovieFlow - Unified Single-Command Application Runner
 Runs both Backend (Daphne ASGI :8000) and Frontend (Next.js :3000)
-together with port management, live logs, and clean shutdown.
+together with port management, automatic recovery, live logs, and clean shutdown.
 """
 
 import os
@@ -58,8 +58,8 @@ def find_directories():
             break
 
     if not backend_dir or not frontend_dir:
-        print(f"{RED}[ERROR] Could not locate backend and frontend directories.{RESET}")
-        print(f"Searched in: {[str(r) for r in search_roots]}")
+        print(f"{RED}[ERROR] Could not locate backend and frontend directories.{RESET}", flush=True)
+        print(f"Searched in: {[str(r) for r in search_roots]}", flush=True)
         sys.exit(1)
 
     return backend_dir, frontend_dir
@@ -86,7 +86,7 @@ def find_npm() -> str:
     """Find npm executable on the system."""
     npm = shutil.which("npm.cmd") or shutil.which("npm")
     if not npm:
-        print(f"{RED}[ERROR] 'npm' was not found in PATH. Please install Node.js.{RESET}")
+        print(f"{RED}[ERROR] 'npm' was not found in PATH. Please install Node.js.{RESET}", flush=True)
         sys.exit(1)
     return npm
 
@@ -103,10 +103,9 @@ def free_port(port: int):
     if not is_port_in_use(port):
         return
 
-    print(f"{YELLOW}[PORT] Port {port} is occupied. Freeing it...{RESET}")
+    print(f"{YELLOW}[PORT] Port {port} is occupied. Freeing it...{RESET}", flush=True)
     if sys.platform == "win32":
         try:
-            # Use PowerShell to find and stop owning process
             cmd = f"$conn = Get-NetTCPConnection -LocalPort {port} -ErrorAction SilentlyContinue; if ($conn) {{ Stop-Process -Id $conn.OwningProcess -Force -ErrorAction SilentlyContinue }}"
             subprocess.run(["powershell", "-NoProfile", "-Command", cmd], capture_output=True, timeout=5)
             time.sleep(1)
@@ -122,15 +121,15 @@ def free_port(port: int):
 
 def print_banner(backend_url: str, frontend_url: str):
     """Print the launch banner."""
-    print()
-    print(f"{CYAN}{BOLD}{'═' * 64}{RESET}")
-    print(f"{CYAN}{BOLD}   🎬 MovieFlow — All-In-One Application Runner{RESET}")
-    print(f"{CYAN}{BOLD}{'═' * 64}{RESET}")
-    print(f"   {GREEN}▶ Frontend UI  :{RESET} {BOLD}{frontend_url}{RESET}")
-    print(f"   {CYAN}▶ Backend API  :{RESET} {BOLD}{backend_url}{RESET}")
-    print(f"   {YELLOW}▶ Press Ctrl+C :{RESET} {DIM}Gracefully stop both services{RESET}")
-    print(f"{CYAN}{BOLD}{'═' * 64}{RESET}")
-    print()
+    print(flush=True)
+    print(f"{CYAN}{BOLD}{'═' * 64}{RESET}", flush=True)
+    print(f"{CYAN}{BOLD}   🎬 MovieFlow — All-In-One Application Runner{RESET}", flush=True)
+    print(f"{CYAN}{BOLD}{'═' * 64}{RESET}", flush=True)
+    print(f"   {GREEN}▶ Frontend UI  :{RESET} {BOLD}{frontend_url}{RESET}", flush=True)
+    print(f"   {CYAN}▶ Backend API  :{RESET} {BOLD}{backend_url}{RESET}", flush=True)
+    print(f"   {YELLOW}▶ Press Ctrl+C :{RESET} {DIM}Gracefully stop both services{RESET}", flush=True)
+    print(f"{CYAN}{BOLD}{'═' * 64}{RESET}", flush=True)
+    print(flush=True)
 
 
 def stream_output(pipe, prefix: str, color: str):
@@ -141,7 +140,7 @@ def stream_output(pipe, prefix: str, color: str):
                 break
             text = line.rstrip()
             if text:
-                print(f"{color}{prefix}{RESET} {text}")
+                print(f"{color}{prefix}{RESET} {text}", flush=True)
     except Exception:
         pass
     finally:
@@ -151,39 +150,9 @@ def stream_output(pipe, prefix: str, color: str):
             pass
 
 
-def main():
-    backend_dir, frontend_dir = find_directories()
-    python_exe = find_python(backend_dir)
-    npm_exe = find_npm()
-
-    print(f"{DIM}[INIT] Backend : {backend_dir}{RESET}")
-    print(f"{DIM}[INIT] Frontend: {frontend_dir}{RESET}")
-    print(f"{DIM}[INIT] Python  : {python_exe}{RESET}")
-    print(f"{DIM}[INIT] NPM     : {npm_exe}{RESET}")
-
-    # Free ports 8000 and 3000 if occupied
-    free_port(8000)
-    free_port(3000)
-
-    # Run DB migrations
-    print(f"{YELLOW}[DATABASE] Checking database migrations...{RESET}")
-    try:
-        subprocess.run(
-            [python_exe, "manage.py", "migrate", "--noinput"],
-            cwd=str(backend_dir),
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-        print(f"{GREEN}[DATABASE] Migrations up to date.{RESET}")
-    except Exception as e:
-        print(f"{YELLOW}[DATABASE] Notice: Migration check returned: {e}{RESET}")
-
-    print_banner("http://localhost:8000", "http://localhost:3000")
-
-    # Launch Backend (Daphne ASGI Server)
-    backend_cmd = [
+def start_backend(python_exe: str, backend_dir: Path):
+    """Spawn the Daphne ASGI server."""
+    cmd = [
         python_exe,
         "-m",
         "daphne",
@@ -193,53 +162,92 @@ def main():
         "8000",
         "movieflow.asgi:application",
     ]
-
-    backend_proc = subprocess.Popen(
-        backend_cmd,
+    proc = subprocess.Popen(
+        cmd,
         cwd=str(backend_dir),
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
         bufsize=1,
     )
+    t = threading.Thread(
+        target=stream_output,
+        args=(proc.stdout, "[BACKEND ]", CYAN),
+        daemon=True,
+    )
+    t.start()
+    return proc
 
-    # Launch Frontend (Next.js dev server on port 3000)
-    frontend_cmd = [npm_exe, "run", "dev"]
-    frontend_proc = subprocess.Popen(
-        frontend_cmd,
+
+def start_frontend(npm_exe: str, frontend_dir: Path):
+    """Spawn the Next.js dev server."""
+    cmd = [npm_exe, "run", "dev"]
+    proc = subprocess.Popen(
+        cmd,
         cwd=str(frontend_dir),
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
         bufsize=1,
     )
+    t = threading.Thread(
+        target=stream_output,
+        args=(proc.stdout, "[FRONTEND]", GREEN),
+        daemon=True,
+    )
+    t.start()
+    return proc
 
-    # Start output streaming threads
-    t_backend = threading.Thread(
-        target=stream_output,
-        args=(backend_proc.stdout, "[BACKEND ]", CYAN),
-        daemon=True,
-    )
-    t_frontend = threading.Thread(
-        target=stream_output,
-        args=(frontend_proc.stdout, "[FRONTEND]", GREEN),
-        daemon=True,
-    )
-    t_backend.start()
-    t_frontend.start()
+
+def main():
+    backend_dir, frontend_dir = find_directories()
+    python_exe = find_python(backend_dir)
+    npm_exe = find_npm()
+
+    print(f"{DIM}[INIT] Backend : {backend_dir}{RESET}", flush=True)
+    print(f"{DIM}[INIT] Frontend: {frontend_dir}{RESET}", flush=True)
+    print(f"{DIM}[INIT] Python  : {python_exe}{RESET}", flush=True)
+    print(f"{DIM}[INIT] NPM     : {npm_exe}{RESET}", flush=True)
+
+    # Free ports 8000 and 3000 if occupied
+    free_port(8000)
+    free_port(3000)
+
+    # Run DB migrations
+    print(f"{YELLOW}[DATABASE] Checking database migrations...{RESET}", flush=True)
+    try:
+        subprocess.run(
+            [python_exe, "manage.py", "migrate", "--noinput"],
+            cwd=str(backend_dir),
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        print(f"{GREEN}[DATABASE] Migrations up to date.{RESET}", flush=True)
+    except Exception as e:
+        print(f"{YELLOW}[DATABASE] Notice: Migration check returned: {e}{RESET}", flush=True)
+
+    print_banner("http://localhost:8000", "http://localhost:3000")
+
+    is_shutting_down = False
+    backend_proc = start_backend(python_exe, backend_dir)
+    frontend_proc = start_frontend(npm_exe, frontend_dir)
 
     def cleanup():
-        print(f"\n{YELLOW}[SHUTDOWN] Stopping MovieFlow services...{RESET}")
+        nonlocal is_shutting_down
+        if is_shutting_down:
+            return
+        is_shutting_down = True
+        print(f"\n{YELLOW}[SHUTDOWN] Stopping MovieFlow services...{RESET}", flush=True)
 
-        # Terminate frontend
-        if frontend_proc.poll() is None:
+        if frontend_proc and frontend_proc.poll() is None:
             if sys.platform == "win32":
                 subprocess.run(f"taskkill /F /T /PID {frontend_proc.pid}", shell=True, capture_output=True)
             else:
                 frontend_proc.terminate()
 
-        # Terminate backend
-        if backend_proc.poll() is None:
+        if backend_proc and backend_proc.poll() is None:
             if sys.platform == "win32":
                 subprocess.run(f"taskkill /F /T /PID {backend_proc.pid}", shell=True, capture_output=True)
             else:
@@ -247,7 +255,7 @@ def main():
 
         free_port(8000)
         free_port(3000)
-        print(f"{GREEN}[SHUTDOWN] All MovieFlow services stopped cleanly. Goodbye!{RESET}")
+        print(f"{GREEN}[SHUTDOWN] All MovieFlow services stopped cleanly. Goodbye!{RESET}", flush=True)
 
     def sig_handler(sig, frame):
         cleanup()
@@ -261,19 +269,25 @@ def main():
         pass
 
     try:
-        while True:
-            # Check if any process exited prematurely
-            b_code = backend_proc.poll()
-            f_code = frontend_proc.poll()
-
-            if b_code is not None:
-                print(f"{RED}[BACKEND] Process exited with code {b_code}.{RESET}")
-                break
-            if f_code is not None:
-                print(f"{RED}[FRONTEND] Process exited with code {f_code}.{RESET}")
-                break
-
+        while not is_shutting_down:
             time.sleep(1)
+
+            # Auto-recovery: If Daphne unexpectedly exits, restart it
+            if not is_shutting_down and backend_proc.poll() is not None:
+                code = backend_proc.poll()
+                print(f"{YELLOW}[BACKEND] Process exited ({code}). Restarting backend server...{RESET}", flush=True)
+                free_port(8000)
+                time.sleep(1)
+                backend_proc = start_backend(python_exe, backend_dir)
+
+            # Auto-recovery: If Next.js unexpectedly exits, restart it
+            if not is_shutting_down and frontend_proc.poll() is not None:
+                code = frontend_proc.poll()
+                print(f"{YELLOW}[FRONTEND] Process exited ({code}). Restarting frontend server...{RESET}", flush=True)
+                free_port(3000)
+                time.sleep(1)
+                frontend_proc = start_frontend(npm_exe, frontend_dir)
+
     except KeyboardInterrupt:
         pass
     finally:
