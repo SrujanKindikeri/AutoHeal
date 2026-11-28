@@ -7,7 +7,8 @@ export async function apiRequest<T = any>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const url = `${API_BASE_URL}${endpoint}`;
+  const base = API_BASE_URL;
+  const url = base ? `${base}${endpoint}` : endpoint;
   const headers = new Headers(options.headers || {});
 
   if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
@@ -34,19 +35,23 @@ export async function apiRequest<T = any>(
       headers,
     });
   } catch (networkError: unknown) {
-    // If primary URL failed (e.g. localhost:8000 unreachable or CORS blocked),
-    // retry automatically with alternate candidate URLs:
+    // If primary URL failed (e.g. host unreachable, CORS, or local dev mismatch),
+    // automatically try alternate candidates:
     let retriedResponse: Response | null = null;
     const candidates: string[] = [];
 
-    if (url.includes("localhost:8000")) {
-      candidates.push(url.replace("localhost:8000", "127.0.0.1:8000"));
-    }
-    if (url.includes("127.0.0.1:8000")) {
-      candidates.push(url.replace("127.0.0.1:8000", "localhost:8000"));
-    }
-    if (endpoint.startsWith("/api/")) {
-      candidates.push(endpoint);
+    if (typeof window !== "undefined") {
+      // 1. Same-origin relative path (works on ANY deployed server / reverse proxy)
+      if (endpoint !== url) candidates.push(endpoint);
+      // 2. Explicit window origin path
+      const originPath = `${window.location.origin}${endpoint}`;
+      if (originPath !== url && !candidates.includes(originPath)) candidates.push(originPath);
+      // 3. Localhost vs 127.0.0.1 swap
+      if (url.includes("localhost:8000")) {
+        candidates.push(url.replace("localhost:8000", "127.0.0.1:8000"));
+      } else if (url.includes("127.0.0.1:8000")) {
+        candidates.push(url.replace("127.0.0.1:8000", "localhost:8000"));
+      }
     }
 
     for (const altUrl of candidates) {

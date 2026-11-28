@@ -46,8 +46,10 @@ export interface UseSharedPlaybackEngineProps {
 function buildAuthenticatedStreamUrl(rawUrl: string, roomId?: string): string {
   if (!rawUrl) return "";
   let cleanUrl = rawUrl;
-  if (cleanUrl.startsWith("/")) {
-    cleanUrl = `${API_BASE_URL}${cleanUrl}`;
+  if (cleanUrl.startsWith("/") && typeof window !== "undefined") {
+    cleanUrl = `${window.location.origin}${cleanUrl}`;
+  } else if (cleanUrl.startsWith("/")) {
+    cleanUrl = `${API_BASE_URL || "http://127.0.0.1:8000"}${cleanUrl}`;
   }
   if (cleanUrl.includes("/stream") && !cleanUrl.includes("/stream/")) {
     cleanUrl = cleanUrl.replace("/stream", "/stream/");

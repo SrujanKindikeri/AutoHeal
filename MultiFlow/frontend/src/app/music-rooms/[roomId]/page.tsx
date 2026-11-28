@@ -51,7 +51,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/navigation/AppShell";
 import { Button, Avatar } from "@/components/ui";
-import { API_BASE_URL } from "@/lib/api";
+import { API_BASE_URL, getWebSocketRoomUrl } from "@/lib/api";
 import {
   getRoom,
   getRoomMessages,
@@ -469,8 +469,7 @@ export default function MusicRoomPage() {
     const token = localStorage.getItem("mf_access_token");
     if (!token) return;
 
-    const host = window.location.hostname || "localhost";
-    const wsUrl = `ws://${host}:8000/ws/rooms/${encodeURIComponent(roomId)}/?token=${encodeURIComponent(token)}`;
+    const wsUrl = getWebSocketRoomUrl(roomId, token);
 
     let ws: WebSocket;
     try {

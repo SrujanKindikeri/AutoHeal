@@ -27,11 +27,15 @@ from django.core.exceptions import ImproperlyConfigured
 if not DEBUG and not ('test' in sys.argv) and SECRET_KEY.startswith('django-insecure'):
     raise ImproperlyConfigured("Insecure SECRET_KEY used in production. A strong unique key must be set via environment variable.")
 
-ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1,0.0.0.0,backend').split(',')
-    if host.strip()
-]
+_allowed_hosts_raw = os.getenv('ALLOWED_HOSTS', '*').strip()
+if _allowed_hosts_raw == '*':
+    ALLOWED_HOSTS = ['*']
+else:
+    ALLOWED_HOSTS = [
+        host.strip()
+        for host in _allowed_hosts_raw.split(',')
+        if host.strip()
+    ]
 
 # Application definition
 SKIP_DAPHNE = os.getenv('SKIP_DAPHNE', 'False').lower() in ('true', '1', 'yes') or any(
@@ -266,7 +270,7 @@ SIMPLE_JWT = {
 }
 
 # CORS Configuration
-CORS_ALLOW_ALL_ORIGINS = True if DEBUG else (os.getenv('CORS_ALLOW_ALL_ORIGINS', 'False').lower() in ('true', '1', 'yes'))
+CORS_ALLOW_ALL_ORIGINS = True if DEBUG else (os.getenv('CORS_ALLOW_ALL_ORIGINS', 'True').lower() in ('true', '1', 'yes'))
 CORS_ALLOW_CREDENTIALS = True
 cors_origins = os.getenv('CORS_ALLOWED_ORIGINS', '')
 CORS_ALLOWED_ORIGINS = list(dict.fromkeys(DEFAULT_ALLOWED_ORIGINS + [origin.strip() for origin in cors_origins.split(',') if origin.strip()]))
