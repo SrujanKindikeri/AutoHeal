@@ -137,7 +137,7 @@ export async function apiRequest<T = any>(
           : "Your session has expired. Please sign in again.");
     } else if (response.status === 403) {
       if (data?.code === "ACCOUNT_UNVERIFIED") {
-        userMessage = "Your account is not verified. Please check your email.";
+        userMessage = data.error || data.detail || "Please verify your email address before logging in.";
       } else {
         userMessage = "You do not have permission to perform this action.";
       }

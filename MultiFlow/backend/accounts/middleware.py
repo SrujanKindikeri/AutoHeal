@@ -24,7 +24,10 @@ def get_user_from_token(token_key: str):
         user_id = token.get("user_id")
         if user_id is None:
             return None
-        return User.objects.get(id=user_id)
+        user = User.objects.get(id=user_id)
+        if not user.is_active or not user.is_email_verified:
+            return None
+        return user
     except (InvalidToken, TokenError, User.DoesNotExist, Exception):
         return None
 

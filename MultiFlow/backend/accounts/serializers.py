@@ -1,8 +1,11 @@
 import re
+import logging
 from rest_framework import serializers
 from django.contrib.auth.password_validation import validate_password
 from accounts.models import User, UserProfile
 from accounts.services import create_verification_token
+
+logger = logging.getLogger(__name__)
 
 class UserProfileSerializer(serializers.ModelSerializer):
     """Serializer for user profile details and preferences."""
@@ -158,20 +161,14 @@ class RegisterSerializer(serializers.Serializer):
 
         user = User.objects.create_user(
             password=password,
+            is_email_verified=False,
             **validated_data
         )
-        # Check if live email credentials are configured in settings
-        from django.conf import settings
-        if getattr(settings, 'EMAIL_HOST_PASSWORD', None):
-            try:
-                create_verification_token(user)
-            except Exception as e:
-                import logging
-                logging.getLogger(__name__).warning("Could not dispatch verification email: %s", e)
-        else:
-            # Fallback for local environments without SMTP credentials
-            user.is_email_verified = True
-            user.save(update_fields=['is_email_verified'])
+        try:
+            create_verification_token(user)
+        except Exception as e:
+            logger.error("Failed to generate/dispatch initial email verification token: %s", e)
+
         return user
 
 

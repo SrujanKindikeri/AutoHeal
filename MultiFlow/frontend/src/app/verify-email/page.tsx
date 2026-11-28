@@ -81,7 +81,7 @@ function VerifyEmailContent() {
       const res = await verifyEmail(tokenToUse.trim());
       setVerifyState({
         kind: "success",
-        message: res.message || "Your email address has been verified successfully!",
+        message: res.message || "Email verified successfully. You can now log in.",
       });
     } catch (err: any) {
       const msg: string = err.message || "Invalid or expired verification token.";

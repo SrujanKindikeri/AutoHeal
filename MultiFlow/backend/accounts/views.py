@@ -36,6 +36,7 @@ class RegisterView(APIView):
     """
     POST /api/v1/auth/register/
     Registers a new user, generates a unique MovieFlow ID, and sends verification email.
+    Every user is created in an unverified state and must verify their email before logging in.
     """
     authentication_classes = []
     permission_classes = [permissions.AllowAny]
@@ -50,45 +51,16 @@ class RegisterView(APIView):
         user = serializer.save()
         log_audit_event(request, 'register', user=user, details={"movieflow_id": user.movieflow_id})
 
-        # If SMTP is not configured, auto-verify user
-        if not getattr(settings, 'EMAIL_HOST_PASSWORD', None):
-            if not user.is_email_verified:
-                user.is_email_verified = True
-                user.save(update_fields=['is_email_verified'])
-
-        if user.is_email_verified:
-            # Generate tokens for automatic seamless login
-            refresh = RefreshToken.for_user(user)
-            access_token = str(refresh.access_token)
-            refresh_token = str(refresh)
-
-            response = Response({
-                "message": "Registration successful.",
-                "access": access_token,
-                "refresh": refresh_token,
-                "user": UserSerializer(user).data
-            }, status=status.HTTP_201_CREATED)
-
-            response.set_cookie(
-                key='mf_refresh',
-                value=refresh_token,
-                httponly=True,
-                secure=not request.META.get('HTTP_HOST', '').startswith('localhost'),
-                samesite='Lax',
-                max_age=7 * 24 * 3600
-            )
-            return response
-        else:
-            # Email verification required — return user info without auth tokens
-            return Response({
-                "message": "Registration successful. Please check your email to verify your account.",
-                "user": UserSerializer(user).data
-            }, status=status.HTTP_201_CREATED)
+        return Response({
+            "message": "Your account has been created. Please check your email and verify your email address before logging in.",
+            "user": UserSerializer(user).data
+        }, status=status.HTTP_201_CREATED)
 
 
 class VerifyEmailView(APIView):
     """
     POST /api/v1/auth/verify-email/
+    GET  /api/v1/auth/verify-email/
     Validates token, activates verification status on user.
     """
     authentication_classes = []
@@ -109,7 +81,23 @@ class VerifyEmailView(APIView):
         log_audit_event(request, 'verify_email_success', user=user)
         return Response({
             "message": message,
-            "user": UserSerializer(user).data
+            "user": UserSerializer(user).data if user else None
+        }, status=status.HTTP_200_OK)
+
+    def get(self, request):
+        token = request.query_params.get('token', '').strip()
+        if not token:
+            return Response({"error": "Verification token is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        success, message, user = verify_email_token(token)
+        if not success:
+            log_audit_event(request, 'verify_email_failed', details={"reason": message})
+            return Response({"error": message}, status=status.HTTP_400_BAD_REQUEST)
+
+        log_audit_event(request, 'verify_email_success', user=user)
+        return Response({
+            "message": message,
+            "user": UserSerializer(user).data if user else None
         }, status=status.HTTP_200_OK)
 
 
@@ -184,17 +172,12 @@ class LoginView(APIView):
             )
 
         if not user.is_email_verified:
-            # In development without live SMTP, auto-verify user upon correct credential login
-            if not getattr(settings, 'EMAIL_HOST_PASSWORD', None):
-                user.is_email_verified = True
-                user.save(update_fields=['is_email_verified'])
-            else:
-                log_audit_event(request, 'login_unverified', user=user)
-                return Response({
-                    "error": "Please verify your email address before logging in.",
-                    "code": "ACCOUNT_UNVERIFIED",
-                    "email": user.email
-                }, status=status.HTTP_403_FORBIDDEN)
+            log_audit_event(request, 'login_unverified', user=user)
+            return Response({
+                "error": "Please verify your email address before logging in.",
+                "code": "ACCOUNT_UNVERIFIED",
+                "email": user.email
+            }, status=status.HTTP_403_FORBIDDEN)
 
         # Update last login
         user.last_login = timezone.now()
@@ -241,6 +224,20 @@ class RefreshTokenView(APIView):
 
         try:
             refresh = RefreshToken(refresh_token)
+            user_id = refresh.get('user_id')
+            if user_id:
+                try:
+                    user = User.objects.get(id=user_id)
+                    if not user.is_active:
+                        return Response({"error": "This account is inactive. Please contact support."}, status=status.HTTP_403_FORBIDDEN)
+                    if not user.is_email_verified:
+                        return Response({
+                            "error": "Please verify your email address before accessing this account.",
+                            "code": "ACCOUNT_UNVERIFIED"
+                        }, status=status.HTTP_403_FORBIDDEN)
+                except User.DoesNotExist:
+                    return Response({"error": "User not found."}, status=status.HTTP_401_UNAUTHORIZED)
+
             data = {
                 "access": str(refresh.access_token),
             }

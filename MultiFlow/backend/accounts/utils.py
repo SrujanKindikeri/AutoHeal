@@ -53,10 +53,10 @@ def generate_secure_token(nbytes=48) -> str:
     """Generate a cryptographically secure URL-safe token."""
     return secrets.token_urlsafe(nbytes)
 
-def send_verification_email(user, token_str: str) -> bool:
+def send_verification_email(user, token_str: str, expires_in_hours: int = 24) -> bool:
     """Send an Apple-White styled email verification link."""
     from movieflow.emails import send_verification_email as _send
-    return _send(user, token_str)
+    return _send(user, token_str, expires_in_hours=expires_in_hours)
 
 def send_password_reset_email(user, token_str: str) -> bool:
     """Send an Apple-White styled password reset link."""

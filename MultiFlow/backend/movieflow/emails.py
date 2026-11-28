@@ -106,8 +106,10 @@ def send_welcome_email(user) -> bool:
     return send_templated_email('welcome', subject, user.email, context, fail_silently=True)
 
 
-def send_verification_email(user, token_str: str, expires_in_hours: int = 24) -> bool:
+def send_verification_email(user, token_str: str, expires_in_hours: Optional[int] = None) -> bool:
     """Send Apple-styled email verification link."""
+    if expires_in_hours is None:
+        expires_in_hours = int(getattr(settings, 'EMAIL_VERIFICATION_TOKEN_EXPIRY_HOURS', 24))
     user_name = getattr(user, 'full_name', '') or user.username or "Member"
     movieflow_id = getattr(user, 'movieflow_id', '') or user.username
     verify_url = f"{get_frontend_url()}/verify-email?token={token_str}"

@@ -61,7 +61,7 @@ function LoginContent() {
     } catch (err: any) {
       if (err.data?.code === "ACCOUNT_UNVERIFIED") {
         setUnverifiedEmail(err.data.email || identifier);
-        setError("Your account is not verified yet. Please check your email.");
+        setError(err.data?.error || "Please verify your email address before logging in.");
       } else {
         setError(err.message || "Invalid credentials. Please try again.");
       }

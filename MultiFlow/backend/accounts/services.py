@@ -1,4 +1,6 @@
+import logging
 from datetime import timedelta
+from django.conf import settings
 from django.utils import timezone
 from django.db.models import Q
 from django.core.exceptions import ValidationError
@@ -13,6 +15,8 @@ from accounts.utils import (
     send_verification_email,
     send_password_reset_email,
 )
+
+logger = logging.getLogger(__name__)
 
 def get_client_ip(request) -> str:
     """Extract real client IP considering forward headers."""
@@ -38,8 +42,11 @@ def log_audit_event(request, event_type: str, user=None, details=None):
 
 RESEND_COOLDOWN_SECONDS = 60
 
-def create_verification_token(user, hours_valid=24) -> EmailVerificationToken:
+def create_verification_token(user, hours_valid=None) -> EmailVerificationToken:
     """Create an expiring email verification token and send the email."""
+    if hours_valid is None:
+        hours_valid = int(getattr(settings, 'EMAIL_VERIFICATION_TOKEN_EXPIRY_HOURS', 24))
+
     # Enforce cooldown: reject if a fresh unused token was created within the last 60 seconds
     recent_cutoff = timezone.now() - timedelta(seconds=RESEND_COOLDOWN_SECONDS)
     if EmailVerificationToken.objects.filter(
@@ -59,7 +66,15 @@ def create_verification_token(user, hours_valid=24) -> EmailVerificationToken:
         is_used=False
     )
     import threading
-    threading.Thread(target=send_verification_email, args=(user, token_str), daemon=True).start()
+    try:
+        threading.Thread(
+            target=send_verification_email,
+            args=(user, token_str, hours_valid),
+            daemon=True
+        ).start()
+    except Exception as e:
+        logger.error("Failed to start email verification thread for user %s: %s", user.id, e)
+
     return token_obj
 
 def create_password_reset_token(user, hours_valid=1) -> PasswordResetToken:
@@ -84,10 +99,20 @@ def verify_email_token(token_str: str) -> tuple[bool, str, User | None]:
     Validate email verification token.
     Returns (success, message, user).
     """
-    try:
-        token_obj = EmailVerificationToken.objects.select_related('user').get(token=token_str)
-    except EmailVerificationToken.DoesNotExist:
+    if not token_str or not isinstance(token_str, str):
         return False, "Invalid verification token.", None
+
+    token_clean = token_str.strip()
+    try:
+        token_obj = EmailVerificationToken.objects.select_related('user').get(token=token_clean)
+    except EmailVerificationToken.DoesNotExist:
+        return False, "Invalid or expired verification token.", None
+
+    user = token_obj.user
+
+    # Handle already-verified accounts gracefully
+    if user.is_email_verified:
+        return True, "Email verified successfully. You can now log in.", user
 
     if token_obj.is_used:
         return False, "This verification link has already been used.", None
@@ -99,11 +124,10 @@ def verify_email_token(token_str: str) -> tuple[bool, str, User | None]:
     token_obj.is_used = True
     token_obj.save(update_fields=['is_used'])
 
-    user = token_obj.user
     user.is_email_verified = True
     user.save(update_fields=['is_email_verified', 'updated_at'])
 
-    return True, "Email verified successfully.", user
+    return True, "Email verified successfully. You can now log in.", user
 
 def authenticate_by_email_or_username(identifier: str, password: str) -> User | None:
     """

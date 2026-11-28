@@ -144,8 +144,8 @@ function RegisterContent() {
             <h2 className="text-2xl font-bold text-[#171923] tracking-tight">
               Welcome to MovieFlow
             </h2>
-            <p className="text-sm text-[#8B91A3]">
-              Your account has been created. A verification link was sent to:
+            <p className="text-sm text-[#8B91A3] leading-relaxed">
+              Your account has been created. Please check your email and verify your email address before logging in.
             </p>
             <div className="text-sm font-semibold text-[#171923] bg-[#F8F9FD] py-2 px-3 rounded-xl border border-[#E8EBF2] inline-block font-mono mt-1">
               {registeredUser.email}
