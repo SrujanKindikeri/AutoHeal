@@ -34,13 +34,42 @@ export async function apiRequest<T = any>(
       headers,
     });
   } catch (networkError: unknown) {
-    if (process.env.NODE_ENV === "development") {
-      console.error("[API] Network error on", endpoint, networkError instanceof Error ? networkError.message : networkError);
+    // If primary URL failed (e.g. localhost:8000 unreachable or CORS blocked),
+    // retry automatically with alternate candidate URLs:
+    let retriedResponse: Response | null = null;
+    const candidates: string[] = [];
+
+    if (url.includes("localhost:8000")) {
+      candidates.push(url.replace("localhost:8000", "127.0.0.1:8000"));
     }
-    const err: any = new Error("Unable to connect to the server. Please check your connection.");
-    err.status = 0;
-    err.data = {};
-    throw err;
+    if (url.includes("127.0.0.1:8000")) {
+      candidates.push(url.replace("127.0.0.1:8000", "localhost:8000"));
+    }
+    if (endpoint.startsWith("/api/")) {
+      candidates.push(endpoint);
+    }
+
+    for (const altUrl of candidates) {
+      if (altUrl === url) continue;
+      try {
+        retriedResponse = await fetch(altUrl, { ...options, headers });
+        if (retriedResponse) break;
+      } catch {
+        // try next candidate
+      }
+    }
+
+    if (retriedResponse) {
+      response = retriedResponse;
+    } else {
+      if (process.env.NODE_ENV === "development") {
+        console.error("[API] Network error on", endpoint, networkError instanceof Error ? networkError.message : networkError);
+      }
+      const err: any = new Error("Unable to connect to the server. Please check your connection.");
+      err.status = 0;
+      err.data = {};
+      throw err;
+    }
   }
 
   // Handle 401 Unauthorized by attempting to refresh token

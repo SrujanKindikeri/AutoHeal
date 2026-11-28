@@ -69,6 +69,19 @@ function RegisterContent() {
       setError("Please enter your email address.");
       return;
     }
+    const usernameClean = formData.username.trim();
+    if (!usernameClean) {
+      setError("Please choose a username.");
+      return;
+    }
+    if (usernameClean.length < 3) {
+      setError("Username must be at least 3 characters long.");
+      return;
+    }
+    if (!/^[a-zA-Z0-9_.-]+$/.test(usernameClean)) {
+      setError("Username may only contain letters, numbers, underscores (_), dots (.), and hyphens (-). Special characters like '!' are not allowed.");
+      return;
+    }
     if (!isStrong) {
       setError("Password must be at least 8 characters long and contain both letters and numbers.");
       return;
@@ -260,6 +273,19 @@ function RegisterContent() {
                   required
                 />
               </div>
+              {formData.username.length > 0 && (
+                <div className="flex items-center gap-1.5 px-3 py-0.5 text-[11px]">
+                  {/^[a-zA-Z0-9_.-]{3,}$/.test(formData.username.trim()) ? (
+                    <span className="text-emerald-600 flex items-center gap-1 font-medium">
+                      <CheckCircle2 className="w-3 h-3" /> Valid username format
+                    </span>
+                  ) : (
+                    <span className="text-amber-600 flex items-center gap-1 font-medium">
+                      <AlertCircle className="w-3 h-3" /> Letters, numbers, _, ., - only (no &apos;!&apos; or spaces)
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Password */}
