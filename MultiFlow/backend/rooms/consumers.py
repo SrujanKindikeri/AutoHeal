@@ -274,12 +274,14 @@ class RoomPlaybackConsumer(AsyncWebsocketConsumer):
             }))
             return
 
-        # Playback controls (Available to host and joined participants)
+        # Playback controls (Available to host, co-host, or music party participants)
         if msg_type in ('play', 'pause', 'seek', 'change_content', 'skip_track', 'update_queue', 'reorder_queue',
                         'playback:play', 'playback:pause', 'playback:seek', 'playback:change'):
-            can_control = await self._is_host(room) or self.user.is_authenticated or await self._is_participant(room)
+            is_host = await self._is_host(room)
+            is_part = await self._is_participant(room)
+            can_control = is_host or (room.room_type == 'music' and is_part)
             if not can_control:
-                await self._send_error("Only joined participants can control playback.")
+                await self._send_error("Only the room host can control playback.")
                 return
 
             host_info = await self._get_host_info(room)
@@ -786,7 +788,7 @@ class RoomPlaybackConsumer(AsyncWebsocketConsumer):
             return True
         return RoomParticipant.objects.filter(
             room=room, user=self.user,
-            role=RoomParticipant.ROLE_HOST,
+            role__in=[RoomParticipant.ROLE_HOST, RoomParticipant.ROLE_CO_HOST],
             status=RoomParticipant.STATUS_JOINED,
         ).exists()
 

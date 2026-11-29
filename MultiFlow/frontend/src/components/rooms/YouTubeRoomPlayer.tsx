@@ -208,6 +208,7 @@ export function YouTubeRoomPlayer({
           host: "https://www.youtube-nocookie.com",
           playerVars: {
             autoplay: isPlaying ? 1 : 0,
+            mute: !isHost && !hasUnlockedAudioRef.current ? 1 : 0,
             controls: 0, // CRITICAL: Disable YouTube native controls completely
             disablekb: 1, // Disable YouTube native keyboard shortcuts
             fs: 0, // Disable native YouTube fullscreen
@@ -217,7 +218,9 @@ export function YouTubeRoomPlayer({
             origin: origin,
             playsinline: 1,
             enablejsapi: 1,
-            start: Math.floor(effectiveSyncPosition || 0),
+            start: Math.floor(
+              calculateExpectedPosition(effectiveSyncPosition, isPlaying, syncServerTime) || 0
+            ),
           },
           events: {
             onReady: (event: any) => {
@@ -287,8 +290,8 @@ export function YouTubeRoomPlayer({
                 }
 
                 setIsPlayerPaused(false);
-                // UI buttons control playback exclusively — broadcast play if not internal
-                if (!musicMode && !isInternalActionRef.current) {
+                // UI buttons control playback exclusively — broadcast play if host and not internal
+                if (isHost && !musicMode && !isInternalActionRef.current) {
                   const now = Date.now();
                   if (now - lastHostActionTimeRef.current > 600) {
                     onHostPlay(pos);
@@ -300,7 +303,7 @@ export function YouTubeRoomPlayer({
                 const pos = event.target.getCurrentTime?.() || 0;
                 setCurrentTime(pos);
                 setIsPlayerPaused(true);
-                if (!musicMode && !isInternalActionRef.current) {
+                if (isHost && !musicMode && !isInternalActionRef.current) {
                   const now = Date.now();
                   if (now - lastHostActionTimeRef.current > 600) {
                     onHostPause(pos);
@@ -601,12 +604,20 @@ export function YouTubeRoomPlayer({
         isInternalActionRef.current = true;
         playerRef.current.unMute();
         setIsMuted(false);
-        const targetPos = effectiveSyncPosition > 0 ? effectiveSyncPosition : currentTime;
-        playerRef.current.seekTo(targetPos, true);
-        playerRef.current.playVideo();
+        const targetPos = calculateExpectedPosition(effectiveSyncPosition, isPlaying, syncServerTime);
+        if (targetPos > 0) {
+          playerRef.current.seekTo(targetPos, true);
+          setCurrentTime(targetPos);
+        }
+        if (isPlaying) {
+          playerRef.current.playVideo();
+          setIsPlayerPaused(false);
+        } else {
+          playerRef.current.pauseVideo();
+          setIsPlayerPaused(true);
+        }
         hasUnlockedAudioRef.current = true;
         setAudioMutedByAutoplay(false);
-        setIsPlayerPaused(false);
       } catch (err) {
         console.error("YouTube participant play error:", err);
       } finally {
@@ -615,10 +626,14 @@ export function YouTubeRoomPlayer({
         }, 500);
       }
     }
-  }, [effectiveSyncPosition, currentTime]);
+  }, [calculateExpectedPosition, effectiveSyncPosition, isPlaying, syncServerTime]);
 
   // Action Handlers (Optimistic Local Execution + Immediate Callback)
   const handleHostPlayClick = useCallback(() => {
+    if (!isHost) {
+      handleParticipantSyncPlay();
+      return;
+    }
     if (playerRef.current && playerReadyRef.current) {
       try {
         lastHostActionTimeRef.current = Date.now();
@@ -635,9 +650,14 @@ export function YouTubeRoomPlayer({
         }, 600);
       }
     }
-  }, [currentTime, onHostPlay]);
+  }, [isHost, handleParticipantSyncPlay, currentTime, onHostPlay]);
 
   const handleHostPauseClick = useCallback(() => {
+    if (!isHost) {
+      setHostWarning("Only the host can pause shared playback.");
+      setTimeout(() => setHostWarning(null), 3000);
+      return;
+    }
     if (playerRef.current && playerReadyRef.current) {
       try {
         lastHostActionTimeRef.current = Date.now();
@@ -654,10 +674,15 @@ export function YouTubeRoomPlayer({
         }, 600);
       }
     }
-  }, [currentTime, onHostPause]);
+  }, [isHost, currentTime, onHostPause]);
 
   const handleHostSeekScrub = useCallback(
     (newTime: number) => {
+      if (!isHost) {
+        setHostWarning("Only the host can seek shared playback.");
+        setTimeout(() => setHostWarning(null), 3000);
+        return;
+      }
       const maxDuration = duration > 0 ? duration : 3600;
       const bounded = Math.max(0, Math.min(newTime, maxDuration));
       setCurrentTime(bounded);
@@ -677,15 +702,20 @@ export function YouTubeRoomPlayer({
         }
       }
     },
-    [duration, onHostSeek]
+    [isHost, duration, onHostSeek]
   );
 
   const handleHostSkip = useCallback(
     (delta: number) => {
+      if (!isHost) {
+        setHostWarning("Only the host can skip video.");
+        setTimeout(() => setHostWarning(null), 3000);
+        return;
+      }
       const current = playerRef.current ? playerRef.current.getCurrentTime() : currentTime;
       handleHostSeekScrub(current + delta);
     },
-    [currentTime, handleHostSeekScrub]
+    [isHost, currentTime, handleHostSeekScrub]
   );
 
   const toggleMute = () => {
@@ -804,10 +834,14 @@ export function YouTubeRoomPlayer({
                 playerRef.current.unMute?.();
               }
             }
-            if (isPlaying && !isPlayerPaused) {
-              handleHostPauseClick();
+            if (isHost) {
+              if (isPlaying && !isPlayerPaused) {
+                handleHostPauseClick();
+              } else {
+                handleHostPlayClick();
+              }
             } else {
-              handleHostPlayClick();
+              handleParticipantSyncPlay();
             }
           }}
           className="absolute inset-0 z-10 cursor-pointer"
@@ -821,10 +855,14 @@ export function YouTubeRoomPlayer({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              handleHostPlayClick();
+              if (isHost) {
+                handleHostPlayClick();
+              } else {
+                handleParticipantSyncPlay();
+              }
             }}
             className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/40 flex items-center justify-center text-white shadow-[0_8px_32px_rgba(0,0,0,0.5)] transition-all duration-200 transform hover:scale-105 active:scale-95 pointer-events-auto cursor-pointer group/play"
-            title="Play Video"
+            title={isHost ? "Play Video" : "Sync & Play"}
           >
             <Play className="w-7 h-7 sm:w-9 sm:h-9 text-white fill-white ml-1 group-hover/play:scale-110 transition-transform duration-200" />
           </button>

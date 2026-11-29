@@ -889,6 +889,10 @@ export default function WatchRoomPage() {
 
   // Collaborative Playback Actions
   const handleHostPlay = (pos?: number) => {
+    if (!isHost) {
+      handleParticipantSyncPlay();
+      return;
+    }
     const finalPos = typeof pos === "number" ? pos : (videoRef.current ? videoRef.current.currentTime : currentTime);
     setIsPlaying(true);
     if (videoRef.current) {
@@ -905,6 +909,11 @@ export default function WatchRoomPage() {
   };
 
   const handleHostPause = (pos?: number) => {
+    if (!isHost) {
+      setHostWarning("Only the host can pause shared playback.");
+      setTimeout(() => setHostWarning(null), 3000);
+      return;
+    }
     const finalPos = typeof pos === "number" ? pos : (videoRef.current ? videoRef.current.currentTime : currentTime);
     setIsPlaying(false);
     if (videoRef.current) {
@@ -921,6 +930,11 @@ export default function WatchRoomPage() {
   };
 
   const handleHostSeek = (newTime: number) => {
+    if (!isHost) {
+      setHostWarning("Only the host can seek shared playback.");
+      setTimeout(() => setHostWarning(null), 3000);
+      return;
+    }
     const bounded = Math.max(0, duration > 0 ? Math.min(newTime, duration) : newTime);
     setCurrentTime(bounded);
     if (videoRef.current) {
@@ -1627,10 +1641,14 @@ export default function WatchRoomPage() {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              handleHostPlay();
+                              if (isHost) {
+                                handleHostPlay();
+                              } else {
+                                handleParticipantSyncPlay();
+                              }
                             }}
                             className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/40 flex items-center justify-center text-white shadow-[0_8px_32px_rgba(0,0,0,0.5)] transition-all duration-200 transform hover:scale-105 active:scale-95 pointer-events-auto cursor-pointer group/play"
-                            title="Play Video"
+                            title={isHost ? "Play Video" : "Sync & Play"}
                           >
                             <Play className="w-7 h-7 sm:w-9 sm:h-9 text-white fill-white ml-1 group-hover/play:scale-110 transition-transform duration-200" />
                           </button>
@@ -1668,7 +1686,14 @@ export default function WatchRoomPage() {
                               max={duration || 100}
                               step={0.1}
                               value={currentTime}
-                              onChange={(e) => handleHostSeek(parseFloat(e.target.value))}
+                              onChange={(e) => {
+                                if (isHost) {
+                                  handleHostSeek(parseFloat(e.target.value));
+                                } else {
+                                  setHostWarning("Only the host can seek shared playback.");
+                                  setTimeout(() => setHostWarning(null), 3000);
+                                }
+                              }}
                               className="w-full h-full opacity-0 cursor-pointer absolute inset-0 z-20"
                             />
                           </div>
@@ -1687,7 +1712,14 @@ export default function WatchRoomPage() {
                               <RotateCcw className="w-4 h-4" />
                             </button>
                             <button
-                              onClick={() => (isPlaying ? handleHostPause() : handleHostPlay())}
+                              onClick={() => {
+                                if (!isHost) {
+                                  setHostWarning("Only the host can control shared playback.");
+                                  setTimeout(() => setHostWarning(null), 3000);
+                                  return;
+                                }
+                                isPlaying ? handleHostPause() : handleHostPlay();
+                              }}
                               className="w-9 h-9 rounded-full bg-white hover:bg-white/90 text-black flex items-center justify-center shadow-lg shadow-white/20 transition-all active:scale-95 cursor-pointer"
                               title={isPlaying ? "Pause" : "Play"}
                             >
